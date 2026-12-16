@@ -1,26 +1,46 @@
 {
-  "name": "xyz",
+  "name": "borrowbazar",
   "version": "0.1.0",
   "private": true,
+  "description": "BorrowBazar — a peer-to-peer rental marketplace prototype for Islamabad and Rawalpindi.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.21",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.93.0",
     "next": "16.5.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.93.0",
+    "sonner": "^2.0.8",
+    "tailwind-merge": "^3.7.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^10.17.0",
     "eslint-config-next": "16.5.2",
+    "playwright": "^1.66.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   }
 }
