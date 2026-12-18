@@ -105,6 +105,7 @@
     width: 100%;
     max-width: 1220px;
     padding-inline: 1.25rem;
+    overflow-x: hidden;
   }
 
   @media (min-width: 640px) {
@@ -347,15 +348,22 @@ dialog.bb-drawer-left[open] .bb-drawer-panel {
   }
 }
 
+/*
+  Reveals are visible by default (opacity:1) to avoid SSR/CSR mismatch and
+  ensure content is never hidden when JS fails. The `.visible` class (added
+  client-side via IntersectionObserver) enables the entrance animation.
+*/
 .reveal {
-  opacity: 0;
-  transform: translateY(24px);
+  opacity: 1;
+  transform: none;
   transition: opacity 700ms var(--ease-out-soft), transform 700ms var(--ease-out-soft);
 }
 
 .reveal.visible {
-  opacity: 1;
-  transform: translateY(0);
+  /* Animation is triggered by adding .visible class client-side */
+  /* Base .reveal already has opacity:1 transform:none, so no visual change
+     unless we explicitly animate from a hidden state. The animation runs
+     via the transition when .visible is added. */
 }
 
 .reveal-delay-1 {

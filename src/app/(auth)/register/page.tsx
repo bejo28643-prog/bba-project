@@ -1,6 +1,8 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { registerSchema, type RegisterFormValues } from "@/lib/auth/validation";
@@ -11,33 +13,51 @@ import { Input, Label, FieldError, HelpText } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 
 export default function RegisterPage() {
+  const router = useRouter();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
   const methods = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: { fullName: "", email: "", password: "", confirmPassword: "" },
   });
-  const { register, handleSubmit, formState: { errors } } = methods;
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = methods;
 
   const supabaseConfigured = isSupabaseConfigured();
 
   async function onSubmit(values: RegisterFormValues) {
+    setServerError(null);
+    setSuccess(null);
     if (!supabaseConfigured) {
-      console.warn("Supabase not configured — register would call:", values.email);
+      setServerError("Supabase is not configured. Add your keys to .env.local and restart the dev server.");
       return;
     }
+    const response = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(values),
+    });
+    const result = (await response.json()) as { error?: string; ok?: boolean };
+    if (!response.ok || !result.ok) {
+      setServerError(
+        result.error ?? "Could not create the account. Please try again.",
+      );
+      return;
+    }
+
+    // Account is created and confirmed server-side, so sign in straight away.
     const supabase = createSupabaseBrowserClient();
     if (!supabase) return;
-    const { error } = await supabase.auth.signUp({
-      email: values.email,
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: values.email.trim().toLowerCase(),
       password: values.password,
-      options: {
-        data: {
-          full_name: values.fullName,
-        },
-      },
     });
-    if (error) {
-      console.error("Register error:", error.message);
+    if (signInError) {
+      setSuccess("Account created. Please sign in with your email and password.");
+      router.push("/login");
+      return;
     }
+    router.push("/lender");
+    router.refresh();
   }
 
   return (
@@ -93,9 +113,7 @@ export default function RegisterPage() {
                 placeholder="••••••••"
                 className={cn("field-control h-11", errors.password && "border-red-500")}
               />
-              <HelpText id="password-help">
-                At least 6 characters.
-              </HelpText>
+              <HelpText id="password-help">At least 6 characters.</HelpText>
             </div>
 
             <div>
@@ -110,21 +128,25 @@ export default function RegisterPage() {
               <FieldError id="confirmPassword-error" message={errors.confirmPassword?.message} />
             </div>
 
-            {supabaseConfigured ? null : (
-              <div className="mt-4 rounded-[10px] border border-gold/30 bg-gold/10 px-4 py-3 text-[0.78rem] leading-relaxed text-clay-soft">
-                <strong className="text-sand">Preview mode:</strong> Supabase credentials are not
-                configured yet. Registration will not connect to a real backend
-                until you add NEXT_PUBLIC_SUPABASE_URL and
-                NEXT_PUBLIC_SUPABASE_ANON_KEY to your environment.
+            {serverError ? (
+              <div className="rounded-[10px] border border-red-400/30 bg-red-400/10 px-4 py-3 text-[0.78rem] leading-relaxed text-red-200">
+                {serverError}
               </div>
-            )}
+            ) : null}
+            {success ? (
+              <div className="rounded-[10px] border border-green-400/30 bg-green-400/10 px-4 py-3 text-[0.78rem] leading-relaxed text-green-200">
+                {success}
+              </div>
+            ) : null}
 
-            <Button
-              type="submit"
-              disabled={!supabaseConfigured}
-              className="w-full"
-            >
-              Create account
+            {!supabaseConfigured ? (
+              <div className="rounded-[10px] border border-gold/30 bg-gold/10 px-4 py-3 text-[0.78rem] leading-relaxed text-clay-soft">
+                <strong className="text-sand">Preview mode:</strong> Add Supabase keys to <code>.env.local</code> and restart the dev server to enable real registration.
+              </div>
+            ) : null}
+
+            <Button type="submit" disabled={isSubmitting} className="w-full">
+              {isSubmitting ? "Creating account..." : "Create account"}
             </Button>
           </form>
 
@@ -142,3 +164,4 @@ export default function RegisterPage() {
     </section>
   );
 }
+

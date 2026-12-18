@@ -22,11 +22,21 @@ export async function createSupabaseServerClient() {
       get(name: string) {
         return cookieStore.get(name)?.value;
       },
+      // Server Components cannot write cookies. Supabase may try to refresh
+      // a session while reading; ignore that write and use the current token.
       set(name: string, value: string, options: CookieOptions) {
-        cookieStore.set({ name, value, ...options });
+        try {
+          cookieStore.set({ name, value, ...options });
+        } catch {
+          // Expected in Server Components — cookies are read-only there.
+        }
       },
       remove(name: string, options: CookieOptions) {
-        cookieStore.set({ name, value: "", ...options });
+        try {
+          cookieStore.set({ name, value: "", ...options });
+        } catch {
+          // Expected in Server Components — cookies are read-only there.
+        }
       },
     },
   });

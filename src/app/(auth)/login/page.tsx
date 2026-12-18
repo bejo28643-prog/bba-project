@@ -1,6 +1,8 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { loginSchema, type LoginFormValues } from "@/lib/auth/validation";
@@ -11,17 +13,20 @@ import { Input, Label, FieldError } from "@/components/ui/form";
 import { cn } from "@/lib/utils";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const [serverError, setServerError] = useState<string | null>(null);
   const methods = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
-  const { register, handleSubmit, formState: { errors } } = methods;
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = methods;
 
   const supabaseConfigured = isSupabaseConfigured();
 
   async function onSubmit(values: LoginFormValues) {
+    setServerError(null);
     if (!supabaseConfigured) {
-      console.warn("Supabase not configured — login would call:", values.email);
+      setServerError("Supabase is not configured. Add your keys to .env.local and restart the dev server.");
       return;
     }
     const supabase = createSupabaseBrowserClient();
@@ -31,8 +36,11 @@ export default function LoginPage() {
       password: values.password,
     });
     if (error) {
-      console.error("Login error:", error.message);
+      setServerError(error.message);
+      return;
     }
+    router.push("/lender");
+    router.refresh();
   }
 
   return (
@@ -87,21 +95,24 @@ export default function LoginPage() {
               <FieldError id="password-error" message={errors.password?.message} />
             </div>
 
-            {supabaseConfigured ? null : (
-              <div className="mt-4 rounded-[10px] border border-gold/30 bg-gold/10 px-4 py-3 text-[0.78rem] leading-relaxed text-clay-soft">
-                <strong className="text-sand">Preview mode:</strong> Supabase credentials are not
-                configured yet. Sign-in will not connect to a real backend until
-                you add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY
-                to your environment.
+            {serverError ? (
+              <div className="rounded-[10px] border border-red-400/30 bg-red-400/10 px-4 py-3 text-[0.78rem] leading-relaxed text-red-200">
+                {serverError}
               </div>
-            )}
+            ) : null}
+
+            {!supabaseConfigured ? (
+              <div className="rounded-[10px] border border-gold/30 bg-gold/10 px-4 py-3 text-[0.78rem] leading-relaxed text-clay-soft">
+                <strong className="text-sand">Preview mode:</strong> Add Supabase keys to <code>.env.local</code> and restart the dev server to enable real sign-in.
+              </div>
+            ) : null}
 
             <Button
               type="submit"
-              disabled={!supabaseConfigured}
+              disabled={isSubmitting}
               className="w-full"
             >
-              Sign in
+              {isSubmitting ? "Signing in..." : "Sign in"}
             </Button>
           </form>
 
@@ -119,3 +130,4 @@ export default function LoginPage() {
     </section>
   );
 }
+

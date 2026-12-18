@@ -20,7 +20,7 @@ export function ListingCard({
 }) {
   const href = `/rentals/${listing.slug}`;
   const signInHref = `/login?next=${encodeURIComponent(href)}`;
-  const image = listing.images[0];
+  const image = listing.images[0] ?? { src: "/images/products/placeholder.jpg", alt: `Photo of ${listing.title}` };
 
   return (
     <article

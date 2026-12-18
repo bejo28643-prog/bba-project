@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowRight,
+  Calendar,
   CalendarDays,
   Check,
   ChevronRight,
@@ -26,10 +27,10 @@ import {
 } from "@/lib/format";
 import {
   getBlockedRanges,
-  getListingBySlug,
   getRelatedListings,
 } from "@/lib/listings";
 import { compareDailyRateToGuideline, DEFAULT_COMMISSION_BPS } from "@/lib/pricing";
+import { getListingBySlugDb } from "@/lib/data";
 
 type ListingDetailProps = {
   params: Promise<{ slug: string }>;
@@ -42,18 +43,18 @@ function first(value: string | string[] | undefined): string | undefined {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const listing = getListingBySlug(slug);
+  const listing = await getListingBySlugDb(slug);
   if (!listing) return { title: "Listing not found" };
 
   const title = `${listing.title} (sample listing)`;
-  const description = `${formatPKR(listing.dailyRatePkr)}/day in ${listing.area}, ${listing.city}. Sample listing for the BorrowBazar prototype — ${listing.description.slice(0, 120)}…`;
+  const description = `${formatPKR(listing.dailyRatePkr)}/day in ${listing.area}, ${listing.city}. Sample listing for the BorrowBazar prototype â€” ${listing.description.slice(0, 120)}â€¦`;
 
   return {
     title,
     description,
     alternates: { canonical: `/rentals/${listing.slug}` },
     openGraph: {
-      title: `${title} · BorrowBazar`,
+      title: `${title} Â· BorrowBazar`,
       description,
       images: [{ url: listing.images[0].src, alt: listing.images[0].alt }],
     },
@@ -64,7 +65,7 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
   const { slug } = await params;
   const query = await searchParams;
 
-  const listing = getListingBySlug(slug);
+  const listing = await getListingBySlugDb(slug);
   if (!listing) notFound();
 
   const related = getRelatedListings(listing, undefined, 3);
@@ -163,7 +164,7 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
                   className="object-cover"
                 />
                 <Badge variant="sample" className="absolute top-4 left-4">
-                  Sample listing · illustrative photo
+                  Sample listing Â· illustrative photo
                 </Badge>
               </div>
 
@@ -271,10 +272,10 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
                   <Info className="mt-0.5 size-4 shrink-0 text-gold-soft" aria-hidden="true" />
                   <p className="text-[0.82rem] leading-relaxed text-clay-soft">
                     <span className="font-bold">Preliminary pricing guideline: </span>
-                    the proposal suggests 10%–25% of retail value per day. For a retail value of{" "}
+                    the proposal suggests 10%â€“25% of retail value per day. For a retail value of{" "}
                     {formatPKR(listing.retailValuePkr)}, the indicative range is{" "}
-                    {formatPKR(rateCheck.range.minPkr)}–{formatPKR(rateCheck.range.maxPkr)} per day.
-                    This sample listing is priced at {formatPKR(listing.dailyRatePkr)} per day —{" "}
+                    {formatPKR(rateCheck.range.minPkr)}â€“{formatPKR(rateCheck.range.maxPkr)} per day.
+                    This sample listing is priced at {formatPKR(listing.dailyRatePkr)} per day â€”{" "}
                     {ratePositionLabel}. The guideline is preliminary and not a guaranteed quote;
                     final pricing is subject to review.
                   </p>
@@ -284,7 +285,7 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
                   <Info className="mt-0.5 size-4 shrink-0 text-sand" aria-hidden="true" />
                   <p className="text-[0.82rem] leading-relaxed text-clay-soft">
                     <span className="font-bold">Preliminary pricing guideline: </span>
-                    the proposal suggests 10%–25% of retail value per day when the retail value is
+                    the proposal suggests 10%â€“25% of retail value per day when the retail value is
                     known. This sample lender did not provide one; the listed rate is not a
                     guaranteed quote.
                   </p>
@@ -376,7 +377,7 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
                       {blockedRanges.map((range) => (
                         <li key={`${range.from}-${range.to}`} className="text-[0.86rem] leading-relaxed text-clay-soft">
                           <span className="font-semibold">
-                            {formatShortDate(range.from)} – {formatShortDate(range.to)}
+                            {formatShortDate(range.from)} â€“ {formatShortDate(range.to)}
                           </span>
                           <span className="block text-[0.78rem] text-clay-soft/80">{range.reason}</span>
                         </li>
@@ -423,6 +424,20 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
               <p className="mt-4 border-t border-border pt-3.5 text-[0.8rem] leading-relaxed text-clay-soft/80">
                 Only public profile details are shown. Phone numbers, email addresses and exact home
                 addresses stay private by default; arrangements happen through BorrowBazar.
+              </p>
+            </div>
+
+            <div className="mt-5 rounded-[16px] border border-border bg-surface p-5 sm:p-6 shadow-card">
+              <Link
+                href={`/rentals/${listing.slug}/book`}
+                className="w-full flex items-center justify-center gap-2.5 rounded-[12px] bg-clay text-cream px-5 py-3.5 font-semibold text-[0.95rem] hover:bg-cocoa transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+              >
+                <Calendar className="size-5" aria-hidden="true" />
+                Request to book
+              </Link>
+              <p className="mt-3 text-[0.78rem] leading-relaxed text-clay-soft/80">
+                Select dates and submit a booking request. The lender reviews and
+                accepts or declines. No payment is taken in this prototype.
               </p>
             </div>
 
@@ -502,3 +517,4 @@ export default async function ListingDetailPage({ params, searchParams }: Listin
     </>
   );
 }
+

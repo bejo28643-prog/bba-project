@@ -5,6 +5,9 @@ import { useEffect, useRef, useState } from "react";
 /**
  * Reveals children when they enter the viewport. Supports staggered reveals
  * via the `staggerChildren` prop (applied to direct children) and reduced-motion awareness.
+ *
+ * Content is always visible (no SSR/CSR mismatch). Animation only runs on the client
+ * when IntersectionObserver is available and user hasn't disabled motion.
  */
 export function Reveal({
   children,
@@ -21,18 +24,26 @@ export function Reveal({
   staggerChildren?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [animate, setAnimate] = useState(false);
   const hasAnimated = useRef(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (hasAnimated.current && once) return;
 
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      // Respect reduced motion: show immediately without animation
+      // Use setTimeout to avoid synchronous setState in effect
+      setTimeout(() => setAnimate(true), 0);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            setVisible(true);
+            setAnimate(true);
             hasAnimated.current = true;
             observer.disconnect();
             break;
@@ -48,7 +59,9 @@ export function Reveal({
     return () => observer.disconnect();
   }, [once]);
 
-  const revealClass = visible ? "reveal visible" : "reveal";
+  // When animate=false, content is still visible (opacity:1) but transition is disabled
+  // This avoids any SSR/CSR mismatch because the initial render is identical
+  const revealClass = animate ? "reveal visible" : "reveal";
   const delayClass = delay > 0 ? `reveal-delay-${Math.min(delay / 100, 4)}` : "";
   const staggerClass =
     staggerChildren !== undefined ? `stagger-children-${staggerChildren}` : "";

@@ -55,7 +55,7 @@ export const viewport: Viewport = {
   themeColor: "#1F3D2F",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${displayFont.variable} ${bodyFont.variable} h-full`}>
       <body className="flex min-h-full flex-col bg-forest text-cream antialiased">

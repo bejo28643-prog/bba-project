@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+﻿import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Reveal, PageEntrance } from "@/components/ui/reveal";
@@ -25,6 +25,7 @@ import {
   parseListingFilters,
   sampleListings,
 } from "@/lib/listings";
+import { getListings, isSupabaseConfigured } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import type { ListingFilters } from "@/types/marketplace";
 
@@ -62,16 +63,17 @@ export default async function RentalsPage({
   const parsed = parseListingFilters(params);
   const { filters, dateRange } = parsed;
 
-  const allResults = filterAndSortListings(filters);
+  const live = isSupabaseConfigured();
+  const allResults = live ? await getListings(filters) : filterAndSortListings(filters);
   const pagination = paginate(allResults, parsed.page);
-  const totalSamples = sampleListings.length;
+  const totalSamples = live ? allResults.length : sampleListings.length;
 
   const hrefWith = (overrides: Partial<ListingFilters>, page?: number) =>
     `/rentals${filtersToQuery({ ...filters, ...overrides }, page)}`;
 
   const activeChips: { key: string; label: string; remove: Partial<ListingFilters> }[] = [];
   if (filters.q) {
-    activeChips.push({ key: "q", label: `Search: “${filters.q}”`, remove: { q: undefined } });
+    activeChips.push({ key: "q", label: `Search: â€œ${filters.q}â€`, remove: { q: undefined } });
   }
   if (filters.category) {
     const category = categories.find((item) => item.slug === filters.category);
@@ -115,7 +117,7 @@ export default async function RentalsPage({
   if (dateRange) {
     activeChips.push({
       key: "dates",
-      label: `${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)}`,
+      label: `${formatShortDate(dateRange.from)} â€“ ${formatShortDate(dateRange.to)}`,
       remove: { from: undefined, to: undefined },
     });
   }
@@ -123,7 +125,7 @@ export default async function RentalsPage({
   const resultLabel =
     pagination.totalItems === 0
       ? "No sample rentals match your filters"
-      : `Showing ${pagination.firstIndex}–${pagination.lastIndex} of ${pagination.totalItems} sample ${
+      : `Showing ${pagination.firstIndex}â€“${pagination.lastIndex} of ${pagination.totalItems} sample ${
           pagination.totalItems === 1 ? "rental" : "rentals"
         }`;
 
@@ -162,7 +164,7 @@ export default async function RentalsPage({
                     {resultLabel}
                   </p>
                   <p className="mt-1 text-[0.78rem] text-clay-soft">
-                    Illustrative sample catalogue · Prices in PKR per day
+                    Illustrative sample catalogue Â· Prices in PKR per day
                   </p>
                 </div>
 
@@ -208,7 +210,7 @@ export default async function RentalsPage({
                   <AlertCircle className="mt-0.5 size-4 shrink-0 text-gold-soft" aria-hidden="true" />
                   The date range was reversed, so it has been read as{" "}
                   <span className="font-semibold">
-                    {dateRange ? `${formatShortDate(dateRange.from)} – ${formatShortDate(dateRange.to)}` : ""}
+                    {dateRange ? `${formatShortDate(dateRange.from)} â€“ ${formatShortDate(dateRange.to)}` : ""}
                   </span>
                   .
                 </p>
@@ -337,3 +339,4 @@ export default async function RentalsPage({
     </>
   );
 }
+

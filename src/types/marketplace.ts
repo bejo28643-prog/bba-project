@@ -72,7 +72,10 @@ export interface Listing {
   images: ListingImage[];
   createdAt: string;
   featured: boolean;
-  sample: true;
+  /** True only for the seeded prototype catalogue; false for database rows. */
+  sample: boolean;
+  /** Present for database-backed listings; absent for seeded samples. */
+  ownerId?: string | null;
   status: "published";
   owner: PublicLender;
   unavailableWindows: UnavailableWindow[];
